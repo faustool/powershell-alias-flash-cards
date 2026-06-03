@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PowerShell Alias Flashcards</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --ps-bg: #0d1117;
+    --ps-surface: #161b22;
+    --ps-surface2: #1c2330;
+    --ps-border: #30363d;
+    --ps-blue: #58a6ff;
+    --ps-green: #3fb950;
+    --ps-red: #f85149;
+    --ps-amber: #d29922;
+    --ps-purple: #bc8cff;
+    --ps-text: #e6edf3;
+    --ps-muted: #7d8590;
+    --ps-dimmed: #484f58;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ps-bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .app {
+    width: 100%;
+    max-width: 680px;
+    font-family: 'Syne', sans-serif;
+    color: var(--ps-text);
+    padding: 2rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .scanlines {
+    position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(255,255,255,0.015) 2px, rgba(255,255,255,0.015) 4px);
+  }
+
+  .content { position: relative; z-index: 1; }
+
+  .home {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 400px; text-align: center; gap: 1.5rem;
+  }
+
+  .logo-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--ps-surface); border: 0.5px solid var(--ps-border);
+    border-radius: 6px; padding: 6px 14px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ps-blue);
+    letter-spacing: 0.05em;
+  }
+
+  .prompt-cursor {
+    display: inline-block; width: 8px; height: 14px;
+    background: var(--ps-blue); animation: blink 1s step-end infinite;
+    vertical-align: middle; margin-left: 3px;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  .home-title { font-size: clamp(26px, 5vw, 38px); font-weight: 800; line-height: 1.1; color: var(--ps-text); }
+  .home-title span { color: var(--ps-blue); }
+
+  .home-subtitle {
+    color: var(--ps-muted); max-width: 380px; line-height: 1.6;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  }
+
+  .stat-row {
+    display: flex; gap: 1.5rem; justify-content: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ps-muted);
+  }
+  .stat-row span { color: var(--ps-purple); font-weight: 700; }
+
+  .btn-start {
+    background: var(--ps-blue); color: #0d1117;
+    border: none; border-radius: 8px; padding: 13px 36px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px;
+    cursor: pointer; transition: transform 0.12s, box-shadow 0.12s;
+    box-shadow: 0 0 20px rgba(88,166,255,0.3);
+  }
+  .btn-start:hover { transform: translateY(-2px); box-shadow: 0 0 30px rgba(88,166,255,0.45); }
+  .btn-start:active { transform: scale(0.97); }
+
+  .session { display: flex; flex-direction: column; gap: 1.5rem; }
+  .top-bar { display: flex; align-items: center; justify-content: space-between; }
+
+  .progress-info { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--ps-muted); }
+  .progress-info .hl { color: var(--ps-text); font-weight: 500; }
+
+  .btn-finish {
+    background: transparent; border: 0.5px solid var(--ps-border);
+    color: var(--ps-muted); border-radius: 6px; padding: 7px 16px;
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .btn-finish:hover { border-color: var(--ps-red); color: var(--ps-red); }
+
+  .alias-display {
+    background: var(--ps-surface); border: 0.5px solid var(--ps-border);
+    border-radius: 12px; padding: 1.75rem 2rem; text-align: center;
+  }
+  .alias-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--ps-muted);
+    margin-bottom: 0.75rem;
+  }
+  .alias-value {
+    font-family: 'JetBrains Mono', monospace; font-size: 36px; font-weight: 700;
+    color: var(--ps-blue); letter-spacing: -0.01em;
+  }
+  .alias-prompt { font-size: 13px; color: var(--ps-muted); margin-top: 0.5rem; }
+
+  .choices-label {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 0.1em; color: var(--ps-dimmed);
+  }
+
+  .choices { display: flex; flex-direction: column; gap: 10px; }
+
+  .card {
+    border-radius: 10px;
+    border: 0.5px solid var(--ps-border);
+    background: var(--ps-surface);
+    min-height: 64px;
+    padding: 12px 20px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center; gap: 4px;
+    cursor: pointer;
+    transform: rotateX(0deg);
+    transition: transform 0.26s ease, border-color 0.2s, background 0.2s;
+  }
+  .card.flipping { transform: rotateX(90deg); }
+  .card.disabled { cursor: default; }
+  .card:not(.disabled):hover { border-color: var(--ps-blue); background: rgba(88,166,255,0.06); }
+  .card.correct  { border-color: var(--ps-green);  background: rgba(63,185,80,0.08); }
+  .card.wrong    { border-color: var(--ps-red);    background: rgba(248,81,73,0.07); }
+  .card.highlight{ border-color: var(--ps-amber);  background: rgba(210,153,34,0.08); }
+
+  .card-cmd {
+    font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500;
+    color: var(--ps-text);
+  }
+  .card.flipped .card-cmd { color: var(--ps-blue); }
+  .card-desc {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    color: var(--ps-muted); line-height: 1.5; display: none;
+  }
+  .card.flipped .card-desc { display: block; }
+
+  .feedback {
+    border-radius: 10px; padding: 14px 18px;
+    font-size: 14px; line-height: 1.5;
+    display: none; align-items: center; gap: 10px;
+    opacity: 0; transform: translateY(4px);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .feedback.visible { display: flex; opacity: 1; transform: translateY(0); }
+  .feedback.success { background: rgba(63,185,80,0.1); border: 0.5px solid rgba(63,185,80,0.35); color: var(--ps-green); }
+  .feedback.fail    { background: rgba(248,81,73,0.08); border: 0.5px solid rgba(248,81,73,0.3);  color: var(--ps-red); }
+  .feedback-icon { font-size: 18px; flex-shrink: 0; }
+  .feedback-text { color: var(--ps-text); }
+  .feedback-text strong { color: inherit; font-weight: 700; }
+
+  .btn-next {
+    background: var(--ps-surface); border: 0.5px solid var(--ps-border);
+    border-radius: 8px; padding: 12px 28px;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px;
+    color: var(--ps-text); cursor: pointer; transition: all 0.15s;
+    align-self: flex-end; display: none;
+  }
+  .btn-next.visible { display: flex; align-items: center; gap: 8px; }
+  .btn-next:hover { border-color: var(--ps-blue); color: var(--ps-blue); }
+
+  .score-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .pip { width: 8px; height: 8px; border-radius: 50%; background: var(--ps-dimmed); }
+  .pip.ok  { background: var(--ps-green); }
+  .pip.bad { background: var(--ps-red); }
+
+  .end-screen {
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: center; min-height: 400px; text-align: center; gap: 1.25rem;
+  }
+  .end-title { font-size: 28px; font-weight: 800; }
+  .end-stats { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--ps-muted); line-height: 2; }
+  .end-stats .ok  { color: var(--ps-green); font-weight: 700; }
+  .end-stats .bad { color: var(--ps-red);   font-weight: 700; }
+
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .anim-in { animation: fadeInUp 0.35s ease both; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="scanlines"></div>
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+const DATA = [
+  ["?","Where-Object","Selects objects from a collection based on their property values."],
+  ["%","ForEach-Object","Performs an operation against each item in a collection of input objects."],
+  ["ac","Add-Content","Adds content to the specified items, such as adding words to a file."],
+  ["clc","Clear-Content","Deletes the contents of an item, but does not delete the item."],
+  ["clhy","Clear-History","Deletes entries from the PowerShell session command history."],
+  ["cli","Clear-Item","Clears the contents of an item, but does not delete the item."],
+  ["clp","Clear-ItemProperty","Clears the value of a property but does not delete the property."],
+  ["clv","Clear-Variable","Deletes the value of a variable."],
+  ["cnsn","Connect-PSSession","Reconnects to disconnected sessions."],
+  ["compare","Compare-Object","Compares two sets of objects."],
+  ["cpi","Copy-Item","Copies an item from one location to another."],
+  ["cpp","Copy-ItemProperty","Copies a property and value from a specified location to another location."],
+  ["cvpa","Convert-Path","Converts a path from a PowerShell path to a PowerShell provider path."],
+  ["dbp","Disable-PSBreakpoint","Disables the breakpoints in the current console."],
+  ["diff","Compare-Object","Compares two sets of objects."],
+  ["dnsn","Disconnect-PSSession","Disconnects from a session."],
+  ["ebp","Enable-PSBreakpoint","Enables the breakpoints in the current console."],
+  ["epal","Export-Alias","Exports information about currently defined aliases to a file."],
+  ["epcsv","Export-Csv","Converts objects into a series of CSV strings and saves them to a file."],
+  ["fc","Format-Custom","Uses a customized view to format the output."],
+  ["fl","Format-List","Formats the output as a list of properties in which each property appears on a new line."],
+  ["foreach","ForEach-Object","Performs an operation against each item in a collection of input objects."],
+  ["ft","Format-Table","Formats the output as a table."],
+  ["fw","Format-Wide","Formats objects as a wide table that displays only one property of each object."],
+  ["gal","Get-Alias","Gets the aliases for the current session."],
+  ["gbp","Get-PSBreakpoint","Gets the breakpoints that are set in the current session."],
+  ["gc","Get-Content","Gets the content of the item at the specified location."],
+  ["gci","Get-ChildItem","Gets the items and child items in one or more specified locations."],
+  ["gcm","Get-Command","Gets all commands."],
+  ["gcs","Get-PSCallStack","Displays the current call stack."],
+  ["gdr","Get-PSDrive","Gets drives in the current session."],
+  ["gerr","Get-Error","Gets and displays the most recent error messages from the current session."],
+  ["ghy","Get-History","Gets a list of the commands entered during the current session."],
+  ["gi","Get-Item","Gets the item at the specified location."],
+  ["gl","Get-Location","Gets information about the current working location or a location stack."],
+  ["gm","Get-Member","Gets the properties and methods of objects."],
+  ["gmo","Get-Module","Lists the modules imported in the current session or importable from PSModulePath."],
+  ["gp","Get-ItemProperty","Gets the properties of a specified item."],
+  ["gps","Get-Process","Gets the processes that are running on the local computer."],
+  ["gpv","Get-ItemPropertyValue","Gets the value for one or more properties of a specified item."],
+  ["group","Group-Object","Groups objects that contain the same value for specified properties."],
+  ["gsv","Get-Service","Gets the services on the computer."],
+  ["gu","Get-Unique","Returns unique items from a sorted list."],
+  ["gv","Get-Variable","Gets the variables in the current console."],
+  ["iex","Invoke-Expression","Runs commands or expressions on the local computer."],
+  ["ihy","Invoke-History","Runs commands from the session history."],
+  ["ii","Invoke-Item","Performs the default action on the specified item."],
+  ["ipal","Import-Alias","Imports an alias list from a file."],
+  ["ipcsv","Import-Csv","Creates table-like custom objects from items in a CSV file."],
+  ["ipmo","Import-Module","Adds modules to the current session."],
+  ["irm","Invoke-RestMethod","Sends an HTTP or HTTPS request to a RESTful web service."],
+  ["iwr","Invoke-WebRequest","Gets content from a web page on the internet."],
+  ["measure","Measure-Object","Calculates numeric properties and characters, words, and lines in string objects."],
+  ["mi","Move-Item","Moves an item from one location to another."],
+  ["mp","Move-ItemProperty","Moves a property from one location to another."],
+  ["nal","New-Alias","Creates a new alias."],
+  ["ndr","New-PSDrive","Creates temporary and persistent drives associated with a location in an item data store."],
+  ["ni","New-Item","Creates a new item."],
+  ["nmo","New-Module","Creates a new dynamic module that exists only in memory."],
+  ["nv","New-Variable","Creates a new variable."],
+  ["ogv","Out-GridView","Sends output to an interactive table in a separate window."],
+  ["oh","Out-Host","Sends output to the command line."],
+  ["rbp","Remove-PSBreakpoint","Deletes breakpoints from the current console."],
+  ["rcsn","Receive-PSSession","Gets results of commands in disconnected sessions."],
+  ["rdr","Remove-PSDrive","Deletes temporary PowerShell drives and disconnects mapped network drives."],
+  ["ri","Remove-Item","Deletes the specified items."],
+  ["rmo","Remove-Module","Removes modules from the current session."],
+  ["rni","Rename-Item","Renames an item in a PowerShell provider namespace."],
+  ["rnp","Rename-ItemProperty","Renames a property of an item."],
+  ["rp","Remove-ItemProperty","Deletes the property and its value from an item."],
+  ["rv","Remove-Variable","Deletes a variable and its value."],
+  ["rvpa","Resolve-Path","Resolves the wildcard characters in a path and displays the path contents."],
+  ["sal","Set-Alias","Creates or changes an alias for a cmdlet or other command in the current session."],
+  ["saps","Start-Process","Starts one or more processes on the local computer."],
+  ["sasv","Start-Service","Starts one or more stopped services."],
+  ["sbp","Set-PSBreakpoint","Sets a breakpoint on a line, command, or variable."],
+  ["select","Select-Object","Selects objects or object properties."],
+  ["shcm","Show-Command","Displays PowerShell command information in a graphical window."],
+  ["si","Set-Item","Changes the value of an item to the value specified in the command."],
+  ["sl","Set-Location","Sets the current working location to a specified location."],
+  ["sleep","Start-Sleep","Suspends the activity in a script or session for the specified period of time."],
+  ["sort","Sort-Object","Sorts objects by property values."],
+  ["sp","Set-ItemProperty","Creates or changes the value of a property of an item."],
+  ["spps","Stop-Process","Stops one or more running processes."],
+  ["spsv","Stop-Service","Stops one or more running services."],
+  ["start","Start-Process","Starts one or more processes on the local computer."],
+  ["sv","Set-Variable","Sets the value of a variable, creating it if it does not exist."],
+  ["tee","Tee-Object","Saves command output in a file or variable and also sends it down the pipeline."],
+  ["where","Where-Object","Selects objects from a collection based on their property values."],
+  ["write","Write-Output","Writes the specified objects to the pipeline."]
+];
+
+let state = {
+  queue: [], attempted: 0, correct: 0, wrong: 0,
+  pips: [], answered: false,
+  currentEntryIdx: -1, currentChoices: [], correctIdx: -1
+};
+
+function rand(n) { return Math.floor(Math.random() * n); }
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function resetSession() {
+  state.queue = shuffle(DATA.map((_,i) => i));
+  state.attempted = 0; state.correct = 0; state.wrong = 0;
+  state.pips = []; state.answered = false; state.currentEntryIdx = -1;
+}
+function pickNext() {
+  if (state.queue.length === 0) state.queue = shuffle(DATA.map((_,i) => i));
+  return state.queue.shift();
+}
+function buildChoices(correctIdx) {
+  const seen = new Set([correctIdx]); const others = [];
+  while (others.length < 2) { const r = rand(DATA.length); if (!seen.has(r)) { seen.add(r); others.push(r); } }
+  return shuffle([correctIdx, ...others]);
+}
+
+const successMsgs = ["Correct! Nailed it.","That's the one!","Right on target.","Perfect match.","Exactly right.","You got it."];
+const failTemplates = [
+  c => `Not quite — it was <strong>${c}</strong>. Keep going!`,
+  c => `Close, but the answer was <strong>${c}</strong>. You'll get the next one.`,
+  c => `That was <strong>${c}</strong>. Shake it off and try again.`,
+  c => `The right command was <strong>${c}</strong>. Keep at it!`
+];
+
+function nextCard() {
+  state.currentEntryIdx = pickNext();
+  state.answered = false;
+  state.currentChoices = buildChoices(state.currentEntryIdx);
+  state.correctIdx = state.currentChoices.indexOf(state.currentEntryIdx);
+  renderSessionView();
+}
+
+function renderSessionView() {
+  const c = document.getElementById('content');
+  const entry = DATA[state.currentEntryIdx];
+  const choices = state.currentChoices;
+  const pipsHtml = state.pips.slice(-20).map(p => `<div class="pip ${p}"></div>`).join('');
+
+  c.innerHTML = `
+    <div class="session anim-in">
+      <div class="top-bar">
+        <div class="progress-info" id="progInfo">
+          <span class="hl">${state.attempted}</span> attempted &nbsp;·&nbsp;
+          <span class="hl" style="color:var(--ps-green)">${state.correct}</span> correct &nbsp;·&nbsp;
+          <span class="hl" style="color:var(--ps-red)">${state.wrong}</span> missed
+        </div>
+        <button class="btn-finish" id="btnFinish"><i class="ti ti-square-x" aria-hidden="true"></i> Finish</button>
+      </div>
+      <div class="score-row" id="scoreRow">${pipsHtml}</div>
+      <div class="alias-display">
+        <div class="alias-label">alias</div>
+        <div class="alias-value">${entry[0]}</div>
+        <div class="alias-prompt">Which command does this map to?</div>
+      </div>
+      <div class="choices-label">Choose the command</div>
+      <div class="choices" id="choices">
+        ${choices.map((ci, i) => `
+          <div class="card" id="card${i}" data-i="${i}">
+            <span class="card-cmd">${DATA[ci][1]}</span>
+            <span class="card-desc">${DATA[ci][2]}</span>
+          </div>
+        `).join('')}
+      </div>
+      <div class="feedback" id="feedback">
+        <span class="feedback-icon" id="feedIcon"></span>
+        <span class="feedback-text" id="feedText"></span>
+      </div>
+      <button class="btn-next" id="btnNext">Next <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+    </div>`;
+
+  document.getElementById('btnFinish').onclick = finishSession;
+  document.getElementById('btnNext').onclick = nextCard;
+  choices.forEach((_, i) => {
+    document.getElementById(`card${i}`).addEventListener('click', () => handleChoice(i));
+  });
+}
+
+function flipCard(card, stateClass) {
+  card.classList.add('flipping');
+  setTimeout(() => {
+    card.classList.add('flipped');
+    if (stateClass) card.classList.add(stateClass);
+    card.classList.remove('flipping');
+  }, 260);
+}
+
+function handleChoice(chosen) {
+  if (state.answered) return;
+  state.answered = true;
+  state.attempted++;
+
+  const correct = state.correctIdx;
+  const isCorrect = chosen === correct;
+
+  if (isCorrect) {
+    state.correct++; state.pips.push('ok');
+  } else {
+    state.wrong++; state.pips.push('bad');
+    const delay = 5 + rand(6);
+    state.queue.splice(Math.min(delay, state.queue.length), 0, state.currentEntryIdx);
+  }
+
+  for (let i = 0; i < 3; i++) {
+    const card = document.getElementById(`card${i}`);
+    card.classList.add('disabled');
+    let stateClass = null;
+    if (i === correct) stateClass = isCorrect ? 'correct' : 'highlight';
+    else if (i === chosen && !isCorrect) stateClass = 'wrong';
+    setTimeout(() => flipCard(card, stateClass), 60 + i * 90);
+  }
+
+  const correctCmd = DATA[state.currentEntryIdx][1];
+  setTimeout(() => {
+    const fb = document.getElementById('feedback');
+    if (!fb) return;
+    fb.className = `feedback ${isCorrect ? 'success' : 'fail'} visible`;
+    document.getElementById('feedIcon').textContent = isCorrect ? '✓' : '✗';
+    document.getElementById('feedText').innerHTML = isCorrect
+      ? `<strong>${successMsgs[rand(successMsgs.length)]}</strong> <span style="color:var(--ps-muted);font-size:13px">${correctCmd}</span>`
+      : failTemplates[rand(failTemplates.length)](correctCmd);
+    document.getElementById('btnNext').className = 'btn-next visible';
+
+    const sr = document.getElementById('scoreRow');
+    if (sr) sr.innerHTML = state.pips.slice(-20).map(p => `<div class="pip ${p}"></div>`).join('');
+    const pi = document.getElementById('progInfo');
+    if (pi) pi.innerHTML = `
+      <span class="hl">${state.attempted}</span> attempted &nbsp;·&nbsp;
+      <span class="hl" style="color:var(--ps-green)">${state.correct}</span> correct &nbsp;·&nbsp;
+      <span class="hl" style="color:var(--ps-red)">${state.wrong}</span> missed`;
+  }, 600);
+}
+
+function finishSession() {
+  const acc = state.attempted > 0 ? Math.round((state.correct / state.attempted) * 100) : 0;
+  document.getElementById('content').innerHTML = `
+    <div class="end-screen anim-in">
+      <div class="logo-badge" style="color:var(--ps-purple)">
+        <i class="ti ti-trophy" aria-hidden="true"></i> Session complete
+      </div>
+      <h2 class="end-title">${acc >= 80 ? '🎯 Nice work!' : acc >= 50 ? '💪 Getting there!' : '📚 Keep practicing!'}</h2>
+      <div class="end-stats">
+        Attempted: <span class="ok">${state.attempted}</span><br>
+        Correct: <span class="ok">${state.correct}</span><br>
+        Missed: <span class="bad">${state.wrong}</span><br>
+        Accuracy: <span class="${acc >= 70 ? 'ok' : 'bad'}">${acc}%</span>
+      </div>
+      <button class="btn-start" id="btnRestart"><i class="ti ti-refresh" aria-hidden="true"></i> New session</button>
+      <button class="btn-finish" id="btnHome" style="border-color:var(--ps-dimmed);color:var(--ps-muted)">Back to home</button>
+    </div>`;
+  document.getElementById('btnRestart').onclick = () => { resetSession(); nextCard(); };
+  document.getElementById('btnHome').onclick = renderHome;
+}
+
+function renderHome() {
+  document.getElementById('content').innerHTML = `
+    <div class="home anim-in">
+      <div class="logo-badge">
+        <i class="ti ti-terminal-2" aria-hidden="true"></i>
+        PS Alias Trainer<span class="prompt-cursor"></span>
+      </div>
+      <h1 class="home-title">Master <span>PowerShell</span><br>aliases fast.</h1>
+      <p class="home-subtitle">See an alias. Pick the right command.<br>Flip the card. Level up.</p>
+      <div class="stat-row">
+        <div><span>${DATA.length}</span> aliases</div>
+        <div><span>3</span> choices per round</div>
+        <div><span>∞</span> sessions</div>
+      </div>
+      <button class="btn-start" id="btnStart"><i class="ti ti-player-play" aria-hidden="true"></i> Start session</button>
+    </div>`;
+  document.getElementById('btnStart').onclick = () => { resetSession(); nextCard(); };
+}
+
+renderHome();
+</script>
+</body>
+</html>
